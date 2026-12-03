@@ -1,0 +1,169 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Website Scraper</ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button (click)="refreshData()" [disabled]="refreshing" aria-label="Refresh data">
+        <ion-spinner *ngIf="refreshing" name="crescent"></ion-spinner>
+
+        <ion-icon *ngIf="!refreshing" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-container">
+
+    <!-- Last fetched information -->
+    <div class="sync-info">
+      <div class="sync-status">
+        <ion-icon name="cloud-done-outline" color="success"></ion-icon>
+
+        <div>
+          <strong>Data status</strong>
+          <p>
+            Last fetched:
+            {{ formattedLastFetched || 'Not fetched yet' }}
+          </p>
+        </div>
+      </div>
+
+      <ion-spinner *ngIf="refreshing" name="crescent"></ion-spinner>
+    </div>
+
+    <!-- Search -->
+    <div class="search-container">
+      <ion-searchbar placeholder="Search by title, date or URL..." [(ngModel)]="searchQuery"
+        (ionInput)="onSearchChange()" (ionClear)="clearSearch()" debounce="200" animated="true"></ion-searchbar>
+    </div>
+
+    <!-- Initial loading -->
+    <div class="loading-state" *ngIf="loading && items.length === 0">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Loading saved data...</p>
+    </div>
+
+    <!-- Error state -->
+    <div class="error-state" *ngIf="!loading && errorMessage && items.length === 0">
+      <ion-icon name="cloud-offline-outline" color="danger"></ion-icon>
+
+      <h3>Unable to load data</h3>
+      <p>{{ errorMessage }}</p>
+
+      <ion-button fill="outline" (click)="refreshData()" [disabled]="refreshing">
+        Try Again
+      </ion-button>
+    </div>
+
+    <!-- Scraped records -->
+    <ng-container *ngIf="items.length > 0">
+
+      <div class="list-heading">
+        <div>
+          <h2>Scraped Items</h2>
+          <span>
+            {{ filteredItems.length }} items
+            <ng-container *ngIf="searchQuery.trim()">
+              found
+            </ng-container>
+          </span>
+        </div>
+      </div>
+
+      <ion-list class="data-list">
+
+        <ion-item *ngFor="let item of paginatedItems; trackBy: trackByUrl" class="data-item">
+          <!-- Thumbnail -->
+          <div class="thumbnail-container" slot="start">
+            <img [src]="item.thumbnail" [alt]="item.name" />
+          </div>
+
+          <!-- Item details -->
+          <ion-label>
+            <h2>{{ item.name }}</h2>
+
+            <p class="date-info">
+              <ion-icon name="calendar-outline"></ion-icon>
+              {{ item.lastUpdated }}
+            </p>
+
+            <p class="url-preview">
+              {{ item.url }}
+            </p>
+          </ion-label>
+
+          <!-- Download button -->
+          <ion-button slot="end" fill="clear" color="primary" [href]="item.url" target="_blank"
+            rel="noopener noreferrer" aria-label="Open download">
+            <ion-icon slot="icon-only" name="download-outline"></ion-icon>
+          </ion-button>
+        </ion-item>
+
+      </ion-list>
+
+      <!-- No search matches -->
+      <div class="empty-state" *ngIf="searchQuery.trim() && filteredItems.length === 0">
+        <ion-icon name="search-outline"></ion-icon>
+        <h3>No matching results</h3>
+        <p>Try a different title, date or URL.</p>
+
+        <ion-button fill="clear" (click)="clearSearch()">
+          Clear search
+        </ion-button>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" *ngIf="filteredItems.length > pageSize">
+        <div class="pagination-info">
+          Showing {{ startRecord }}–{{ endRecord }}
+          of {{ filteredItems.length }}
+        </div>
+
+        <div class="pagination-controls">
+          <ion-button fill="outline" size="small" (click)="previousPage()" [disabled]="currentPage <= 1">
+            <ion-icon slot="start" name="chevron-back-outline"></ion-icon>
+            Previous
+          </ion-button>
+
+          <span class="page-number">
+            {{ currentPage }} / {{ totalPages }}
+          </span>
+
+          <ion-button fill="outline" size="small" (click)="nextPage()" [disabled]="currentPage >= totalPages">
+            Next
+            <ion-icon slot="end" name="chevron-forward-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </div>
+
+      <!-- No records -->
+      <div class="empty-state" *ngIf="!searchQuery.trim() && filteredItems.length === 0">
+        <ion-icon name="folder-open-outline"></ion-icon>
+        <h3>No records found</h3>
+        <p>Refresh to fetch the latest records.</p>
+      </div>
+
+    </ng-container>
+
+    <!-- Empty state when no cached records exist -->
+    <div class="empty-state" *ngIf="!loading && !refreshing && items.length === 0 && !errorMessage">
+      <ion-icon name="folder-open-outline"></ion-icon>
+      <h3>No data available</h3>
+      <p>Tap refresh to fetch records.</p>
+    </div>
+
+    <!-- Refreshing indicator -->
+    <div class="refreshing-info" *ngIf="refreshing && items.length > 0">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Refreshing data...</span>
+    </div>
+
+    <!-- Footer -->
+    <div class="page-footer" *ngIf="items.length > 0">
+      <ion-icon name="cloud-done-outline"></ion-icon>
+      Data is saved locally and available offline.
+    </div>
+
+  </div>
+</ion-content>

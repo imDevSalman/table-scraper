@@ -1,0 +1,7 @@
+{
+  "name": "web-scrapper",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
